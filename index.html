@@ -1,0 +1,628 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#fff6ec">
+<title>Pocket Print</title>
+<style>
+  :root {
+    --bg: #fff6ec;
+    --card: #ffffff;
+    --ink: #2b2433;
+    --muted: #7d7487;
+    --line: #eadfd3;
+    --accent: #ff6b6b;
+    --accent-ink: #ffffff;
+    --soft: #ffe9d6;
+    --ok: #1f9d6b;
+    --radius: 18px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1d1a22; --card: #2a2631; --ink: #f4eef8; --muted: #a79fb2;
+      --line: #3b3644; --soft: #37313f; --accent: #ff7b7b;
+    }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); }
+  body {
+    font: 16px/1.4 ui-rounded, "SF Pro Rounded", -apple-system, system-ui, "Segoe UI", sans-serif;
+    padding: env(safe-area-inset-top) 16px calc(env(safe-area-inset-bottom) + 110px);
+    max-width: 560px; margin: 0 auto;
+  }
+  button, select, input { font: inherit; color: inherit; }
+  button { cursor: pointer; border: 0; background: none; }
+  [hidden] { display: none !important; }
+
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 0 10px; }
+  h1 { font-size: 22px; margin: 0; letter-spacing: -0.01em; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 8px; padding: 9px 14px; border-radius: 999px;
+    background: var(--card); border: 1.5px solid var(--line); font-weight: 600; font-size: 14px; min-height: 40px;
+  }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: #c9c1d1; flex: none; }
+  .pill.on .dot { background: var(--ok); }
+  .pill.busy .dot { background: #f2a93b; animation: pulse 1s infinite; }
+  @keyframes pulse { 50% { opacity: .3; } }
+
+  .notice { background: var(--soft); border-radius: var(--radius); padding: 14px 16px; margin: 6px 0 14px; font-size: 14.5px; }
+  .notice b { display: block; margin-bottom: 2px; }
+  .notice.err { background: #ffe1e1; color: #7a1f1f; }
+
+  .empty {
+    border: 2.5px dashed var(--line); border-radius: 24px; padding: 44px 20px; text-align: center; margin-top: 10px;
+    display: flex; flex-direction: column; align-items: center; gap: 14px; width: 100%;
+  }
+  .empty .big { font-size: 54px; line-height: 1; }
+  .empty p { margin: 0; color: var(--muted); }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 20px;
+    border-radius: 14px; font-weight: 700; background: var(--card); border: 1.5px solid var(--line);
+  }
+  .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+  .btn:disabled { opacity: .45; }
+  .btn:active:not(:disabled) { transform: scale(.97); }
+
+  .thumbs { display: flex; gap: 10px; overflow-x: auto; padding: 4px 2px 10px; scrollbar-width: none; }
+  .thumbs::-webkit-scrollbar { display: none; }
+  .thumb {
+    flex: none; width: 60px; height: 60px; border-radius: 14px; overflow: hidden; position: relative;
+    border: 3px solid transparent; background: var(--card); padding: 0;
+  }
+  .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .thumb.sel { border-color: var(--accent); }
+  .thumb.add { border: 2px dashed var(--line); font-size: 26px; color: var(--muted); }
+
+  .paper-wrap { display: flex; justify-content: center; padding: 6px 0 16px; }
+  .paper {
+    background: #fff; padding: 10px 12px 18px; width: min(100%, 330px);
+    box-shadow: 0 10px 28px rgba(60, 40, 20, .16), 0 1px 0 rgba(0,0,0,.05);
+    border-radius: 3px 3px 0 0; position: relative;
+  }
+  .paper::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: -8px; height: 8px;
+    background: linear-gradient(-45deg, transparent 6px, #fff 0) 0 0 / 12px 8px repeat-x,
+                linear-gradient(45deg, transparent 6px, #fff 0) 0 0 / 12px 8px repeat-x;
+    transform: scaleY(-1);
+  }
+  #preview { display: block; width: 100%; height: auto; touch-action: none; background: #fff; }
+  .hint { text-align: center; color: var(--muted); font-size: 13px; margin: 4px 0 12px; min-height: 18px; }
+
+  .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; background: var(--soft); padding: 5px; border-radius: 16px; }
+  .tabs button { min-height: 42px; border-radius: 12px; font-weight: 700; color: var(--muted); }
+  .tabs button[aria-selected="true"] { background: var(--card); color: var(--ink); box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+  .panel { background: var(--card); border-radius: var(--radius); padding: 16px; margin-top: 10px; border: 1.5px solid var(--line); }
+  .row { display: flex; align-items: center; gap: 12px; }
+  .row + .row { margin-top: 14px; }
+  .row label { width: 92px; flex: none; font-weight: 600; font-size: 14.5px; }
+  .row input[type=range] { flex: 1; min-width: 0; accent-color: var(--accent); height: 32px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { min-height: 42px; padding: 0 14px; border-radius: 12px; border: 1.5px solid var(--line); font-weight: 600; background: var(--card); }
+  .chip[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
+  .links { display: flex; justify-content: space-between; margin-top: 14px; }
+  .link { color: var(--muted); font-weight: 600; font-size: 14px; padding: 8px 4px; text-decoration: underline; }
+  .link.danger { color: #c0392b; }
+
+  .bar {
+    position: fixed; left: 0; right: 0; bottom: 0; padding: 12px 16px calc(env(safe-area-inset-bottom) + 12px);
+    background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    border-top: 1px solid var(--line);
+  }
+  .bar-in { max-width: 528px; margin: 0 auto; display: flex; gap: 10px; align-items: center; }
+  .stepper { display: flex; align-items: center; background: var(--card); border: 1.5px solid var(--line); border-radius: 14px; height: 54px; }
+  .stepper button { width: 42px; height: 100%; font-size: 22px; font-weight: 700; }
+  .stepper span { min-width: 30px; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
+  #printBtn { flex: 1; min-height: 54px; font-size: 18px; border-radius: 16px; }
+
+  details.settings { margin-top: 18px; }
+  details.settings summary { color: var(--muted); font-weight: 600; font-size: 14px; padding: 10px 2px; cursor: pointer; }
+  .settings .panel p { font-size: 13px; color: var(--muted); margin: 6px 0 0; }
+  .settings select { flex: 1; min-height: 42px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--card); padding: 0 10px; min-width: 0; }
+  .settings .row label { width: 120px; }
+  .check { display: flex; gap: 10px; align-items: flex-start; margin-top: 14px; font-size: 14.5px; }
+  .check input { width: 22px; height: 22px; accent-color: var(--accent); flex: none; margin: 0; }
+
+  .overlay { position: fixed; inset: 0; background: rgba(30, 20, 35, .55); display: grid; place-items: center; padding: 24px; z-index: 10; }
+  .sheet { background: var(--card); border-radius: 24px; padding: 26px 22px; width: min(100%, 340px); text-align: center; }
+  .sheet .big { font-size: 46px; }
+  .sheet h2 { margin: 8px 0 14px; font-size: 19px; }
+  .track { height: 12px; border-radius: 999px; background: var(--soft); overflow: hidden; margin-bottom: 18px; }
+  .fill { height: 100%; width: 0; background: var(--accent); border-radius: 999px; transition: width .15s linear; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Pocket Print</h1>
+  <button id="connectBtn" class="pill" type="button"><span class="dot"></span><span id="connectLabel">Connect printer</span></button>
+</header>
+
+<div id="noBle" class="notice" hidden>
+  <b>This browser can't talk to the printer</b>
+  <span id="noBleText"></span>
+</div>
+<div id="error" class="notice err" hidden></div>
+
+<input id="file" type="file" accept="image/*" multiple hidden>
+
+<button id="empty" class="empty" type="button">
+  <span class="big" aria-hidden="true">🖼️</span>
+  <span class="btn primary">Choose photos</span>
+  <p>Pick one or more pictures to print</p>
+</button>
+
+<main id="editor" hidden>
+  <div id="thumbs" class="thumbs"></div>
+
+  <div class="paper-wrap"><div class="paper"><canvas id="preview" width="576" height="576"></canvas></div></div>
+  <div id="hint" class="hint"></div>
+
+  <div class="tabs" role="tablist">
+    <button type="button" role="tab" data-tab="shape" aria-selected="true">Shape</button>
+    <button type="button" role="tab" data-tab="adjust" aria-selected="false">Adjust</button>
+    <button type="button" role="tab" data-tab="style" aria-selected="false">Style</button>
+  </div>
+
+  <section class="panel" data-panel="shape">
+    <div class="chips" id="aspectChips">
+      <button type="button" class="chip" data-aspect="orig">Whole photo</button>
+      <button type="button" class="chip" data-aspect="1">Square</button>
+      <button type="button" class="chip" data-aspect="0.75">Tall</button>
+      <button type="button" class="chip" data-aspect="1.3333">Wide</button>
+    </div>
+    <div class="row" style="margin-top:16px">
+      <label for="zoom">Zoom</label>
+      <input id="zoom" type="range" min="1" max="4" step="0.01" value="1">
+    </div>
+    <div class="row">
+      <button type="button" class="btn" id="rotL" style="flex:1">↺ Turn</button>
+      <button type="button" class="btn" id="rotR" style="flex:1">↻ Turn</button>
+      <button type="button" class="btn" id="flip" style="flex:1">⇋ Flip</button>
+    </div>
+  </section>
+
+  <section class="panel" data-panel="adjust" hidden>
+    <div class="row"><label for="bright">Brightness</label><input id="bright" type="range" min="-100" max="100" value="0"></div>
+    <div class="row"><label for="contrast">Contrast</label><input id="contrast" type="range" min="-100" max="100" value="0"></div>
+  </section>
+
+  <section class="panel" data-panel="style" hidden>
+    <div class="chips" id="modeChips">
+      <button type="button" class="chip" data-mode="photo">Photo</button>
+      <button type="button" class="chip" data-mode="dots">Comic dots</button>
+      <button type="button" class="chip" data-mode="line">Drawing / text</button>
+    </div>
+  </section>
+
+  <div class="links">
+    <button type="button" class="link" id="resetBtn">Reset edits</button>
+    <button type="button" class="link danger" id="removeBtn">Remove photo</button>
+  </div>
+</main>
+
+<details class="settings">
+  <summary>Grown-up settings</summary>
+  <div class="panel">
+    <div class="row">
+      <label for="widthSel">Print width</label>
+      <select id="widthSel">
+        <option value="560">560 dots</option>
+        <option value="576">576 dots (default)</option>
+        <option value="624">624 dots (widest)</option>
+      </select>
+    </div>
+    <p>If the right edge of the test strip is cut off, pick a smaller width. If there are big white margins, try a larger one.</p>
+    <div class="row">
+      <label for="feedSel">Paper after print</label>
+      <select id="feedSel">
+        <option value="0">None</option><option value="2">A little</option>
+        <option value="4">Normal</option><option value="7">Lots</option>
+      </select>
+    </div>
+    <label class="check"><input type="checkbox" id="allDevices"><span>Show every Bluetooth device when connecting (use if the printer isn't listed)</span></label>
+    <label class="check"><input type="checkbox" id="prefix"><span>Send M02 wake-up prefix (try this if the printer connects but nothing prints)</span></label>
+    <div class="row" style="margin-top:16px"><button type="button" class="btn" id="testBtn" style="flex:1">Print test strip</button></div>
+  </div>
+</details>
+
+<div class="bar" id="bar" hidden>
+  <div class="bar-in">
+    <div class="stepper" aria-label="Copies">
+      <button type="button" id="less" aria-label="Fewer copies">−</button><span id="copies">1</span><button type="button" id="more" aria-label="More copies">+</button>
+    </div>
+    <button type="button" class="btn primary" id="printBtn">Print</button>
+  </div>
+</div>
+
+<div class="overlay" id="overlay" hidden>
+  <div class="sheet">
+    <div class="big" aria-hidden="true">🖨️</div>
+    <h2 id="progText">Printing…</h2>
+    <div class="track"><div class="fill" id="fill"></div></div>
+    <button type="button" class="btn" id="cancelBtn">Stop</button>
+  </div>
+</div>
+
+<script>
+'use strict';
+
+/* ───────────── Printer protocol (Phomemo M02 family, ESC/POS raster) ─────────────
+   Reverse-engineered by the phomemo-tools and phomymo open-source projects.
+   BLE service 0xFF00, write characteristic 0xFF02, notify 0xFF03.
+   Job = ESC @ (init), ESC a 1 (centre), then GS v 0 raster blocks of at most
+   255 lines each, then ESC d n (feed n lines). */
+const BLE_SERVICE = 0xff00, BLE_WRITE = 0xff02, BLE_NOTIFY = 0xff03;
+const CHUNK = 128, CHUNK_DELAY = 20, MAX_LINES = 255, MAX_HEIGHT = 2400;
+
+/** bits: Uint8Array of width*height, 1 = black. Returns the full byte stream. */
+function buildPrintJob(bits, width, height, opts) {
+  opts = opts || {};
+  if (width % 8) throw new Error('width must be a multiple of 8');
+  const wb = width / 8, out = [];
+  if (opts.prefix) out.push(0x10, 0xff, 0xfe, 0x01);
+  out.push(0x1b, 0x40, 0x1b, 0x61, 0x01);
+  for (let y0 = 0; y0 < height; y0 += MAX_LINES) {
+    const lines = Math.min(MAX_LINES, height - y0);
+    out.push(0x1d, 0x76, 0x30, 0x00, wb & 0xff, wb >> 8, lines & 0xff, lines >> 8);
+    for (let y = y0; y < y0 + lines; y++) {
+      const row = y * width;
+      for (let xb = 0; xb < wb; xb++) {
+        let b = 0;
+        const p = row + xb * 8;
+        for (let i = 0; i < 8; i++) if (bits[p + i]) b |= 0x80 >> i;
+        if (b === 0x0a) b = 0x14; // a lone 0x0A is treated as a line feed by this printer family
+        out.push(b);
+      }
+    }
+  }
+  const feed = opts.feed == null ? 4 : opts.feed;
+  if (feed > 0) out.push(0x1b, 0x64, feed);
+  return Uint8Array.from(out);
+}
+
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+const printer = {
+  device: null, ch: null, noResponse: true,
+  get connected() { return !!(this.device && this.device.gatt && this.device.gatt.connected && this.ch); },
+
+  async connect(showAll) {
+    if (!this.device) {
+      const base = { optionalServices: [BLE_SERVICE] };
+      this.device = await navigator.bluetooth.requestDevice(showAll
+        ? Object.assign({ acceptAllDevices: true }, base)
+        : Object.assign({ filters: [{ namePrefix: 'M02' }, { namePrefix: 'Phomemo' }, { services: [BLE_SERVICE] }] }, base));
+      this.device.addEventListener('gattserverdisconnected', () => { this.ch = null; ui.status(); });
+    }
+    const server = await this.device.gatt.connect();
+    await sleep(150);
+    const service = await server.getPrimaryService(BLE_SERVICE);
+    this.ch = await service.getCharacteristic(BLE_WRITE);
+    this.noResponse = !!this.ch.properties.writeWithoutResponse && typeof this.ch.writeValueWithoutResponse === 'function';
+    try { // Some firmware only starts accepting data once notifications are on.
+      const n = await service.getCharacteristic(BLE_NOTIFY);
+      await n.startNotifications();
+    } catch (e) { /* optional */ }
+  },
+
+  forget() {
+    try { if (this.device && this.device.gatt.connected) this.device.gatt.disconnect(); } catch (e) {}
+    this.device = null; this.ch = null;
+  },
+
+  async write(chunk) {
+    if (this.noResponse) {
+      try { return await this.ch.writeValueWithoutResponse(chunk); }
+      catch (e) { this.noResponse = false; }
+    }
+    if (this.ch.writeValueWithResponse) return this.ch.writeValueWithResponse(chunk);
+    return this.ch.writeValue(chunk);
+  },
+
+  async send(bytes, onProgress, isCancelled) {
+    for (let i = 0; i < bytes.length; i += CHUNK) {
+      if (isCancelled && isCancelled()) { // leave the printer in a clean state
+        await this.write(Uint8Array.from([0x1b, 0x40]));
+        throw new Error('cancelled');
+      }
+      if (!this.connected) throw new Error('The printer disconnected. Check it is switched on and try again.');
+      await this.write(bytes.subarray(i, Math.min(i + CHUNK, bytes.length)));
+      await sleep(CHUNK_DELAY);
+      if (onProgress) onProgress(Math.min(1, (i + CHUNK) / bytes.length));
+    }
+  }
+};
+
+/* ───────────── Image → 1-bit ───────────── */
+const BAYER = [0,48,12,60,3,51,15,63,32,16,44,28,35,19,47,31,8,56,4,52,11,59,7,55,40,24,36,20,43,27,39,23,
+               2,50,14,62,1,49,13,61,34,18,46,30,33,17,45,29,10,58,6,54,9,57,5,53,42,26,38,22,41,25,37,21];
+
+/** RGBA pixels → Uint8Array of 0/1 (1 = black). */
+function toBits(rgba, w, h, bright, contrast, mode) {
+  const n = w * h, g = new Float32Array(n);
+  const c = contrast >= 0 ? 1 + contrast / 50 : 1 + contrast / 125;   // -100 → 0.2×, +100 → 3×
+  const b = bright * 1.1;
+  for (let i = 0, p = 0; i < n; i++, p += 4) {
+    const a = rgba[p + 3] / 255;
+    const lum = (0.299 * rgba[p] + 0.587 * rgba[p + 1] + 0.114 * rgba[p + 2]) * a + 255 * (1 - a);
+    const v = (lum - 128) * c + 128 + b;
+    g[i] = v < 0 ? 0 : v > 255 ? 255 : v;
+  }
+  const bits = new Uint8Array(n);
+  if (mode === 'line') {
+    for (let i = 0; i < n; i++) bits[i] = g[i] < 128 ? 1 : 0;
+  } else if (mode === 'dots') {
+    for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++)
+      bits[i] = g[i] < (BAYER[(y & 7) * 8 + (x & 7)] + 0.5) * 4 ? 1 : 0;
+  } else { // Floyd–Steinberg
+    for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) {
+      const old = g[i], nw = old < 128 ? 0 : 255, err = old - nw;
+      bits[i] = nw ? 0 : 1;
+      if (x + 1 < w) g[i + 1] += err * 7 / 16;
+      if (y + 1 < h) {
+        if (x) g[i + w - 1] += err * 3 / 16;
+        g[i + w] += err * 5 / 16;
+        if (x + 1 < w) g[i + w + 1] += err / 16;
+      }
+    }
+  }
+  return bits;
+}
+
+/* ───────────── App state ───────────── */
+const $ = id => document.getElementById(id);
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('pp_' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('pp_' + k, JSON.stringify(v)); } catch (e) {} }
+};
+const settings = {
+  width: store.get('width', 576), feed: store.get('feed', 4),
+  allDevices: store.get('allDevices', false), prefix: store.get('prefix', false)
+};
+const fresh = () => ({ rot: 0, flip: false, aspect: 'orig', zoom: 1, panX: 0, panY: 0, bright: 0, contrast: 0, mode: 'photo' });
+const photos = [];           // { src: canvas, thumb: url, edit: {...} }
+let current = -1, copies = 1, lastBits = null, cancelled = false, busy = false;
+
+const preview = $('preview'), pctx = preview.getContext('2d', { willReadFrequently: true });
+
+/* ───────────── Rendering ───────────── */
+let queued = false;
+function render() { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; draw(); }); } }
+
+function geometry(p) {
+  const e = p.edit, odd = e.rot % 2 === 1;
+  const sw = odd ? p.src.height : p.src.width, sh = odd ? p.src.width : p.src.height;
+  const W = settings.width;
+  const aspect = e.aspect === 'orig' ? sw / sh : +e.aspect;
+  const H = Math.max(8, Math.min(MAX_HEIGHT, Math.round(W / aspect)));
+  const scale = Math.max(W / sw, H / sh) * e.zoom;
+  return { W, H, scale, ex: sw * scale - W, ey: sh * scale - H };
+}
+
+function draw() {
+  const p = photos[current];
+  if (!p) return;
+  const e = p.edit, g = geometry(p);
+  if (preview.width !== g.W || preview.height !== g.H) { preview.width = g.W; preview.height = g.H; }
+  pctx.setTransform(1, 0, 0, 1, 0, 0);
+  pctx.fillStyle = '#fff'; pctx.fillRect(0, 0, g.W, g.H);
+  pctx.imageSmoothingEnabled = true; pctx.imageSmoothingQuality = 'high';
+  pctx.translate(g.W / 2 - e.panX * g.ex / 2, g.H / 2 - e.panY * g.ey / 2);
+  pctx.rotate(e.rot * Math.PI / 2);
+  pctx.scale((e.flip ? -1 : 1) * g.scale, g.scale);
+  pctx.drawImage(p.src, -p.src.width / 2, -p.src.height / 2);
+  pctx.setTransform(1, 0, 0, 1, 0, 0);
+
+  const img = pctx.getImageData(0, 0, g.W, g.H);
+  const bits = toBits(img.data, g.W, g.H, e.bright, e.contrast, e.mode);
+  const d = new Uint32Array(img.data.buffer);
+  for (let i = 0; i < bits.length; i++) d[i] = bits[i] ? 0xff1a1a1a : 0xffffffff;
+  pctx.putImageData(img, 0, 0);
+  lastBits = { bits, W: g.W, H: g.H };
+
+  const mm = Math.round(g.H / 300 * 25.4);
+  $('hint').textContent = (g.ex > 1 || g.ey > 1 ? 'Drag the picture to move it · ' : '') + 'about ' + mm + ' mm of paper';
+}
+
+/* ───────────── Loading photos ───────────── */
+function loadImage(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      // Shrink once: keeps memory low on phones and gives smoother downscaling.
+      const k = Math.min(1, 1800 / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k));
+      const x = c.getContext('2d'); x.imageSmoothingQuality = 'high';
+      x.drawImage(img, 0, 0, c.width, c.height);
+      const t = document.createElement('canvas'); t.width = t.height = 120;
+      const s = Math.max(120 / c.width, 120 / c.height);
+      t.getContext('2d').drawImage(c, (120 - c.width * s) / 2, (120 - c.height * s) / 2, c.width * s, c.height * s);
+      URL.revokeObjectURL(url);
+      resolve({ src: c, thumb: t.toDataURL('image/jpeg', 0.7), edit: fresh() });
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("Couldn't open " + (file.name || 'that picture'))); };
+    img.src = url;
+  });
+}
+
+async function addFiles(files) {
+  ui.error('');
+  for (const f of files) {
+    try { photos.push(await loadImage(f)); current = photos.length - 1; }
+    catch (e) { ui.error(e.message); }
+  }
+  ui.sync();
+}
+
+/* ───────────── UI ───────────── */
+const ui = {
+  error(msg) { $('error').hidden = !msg; $('error').textContent = msg || ''; },
+
+  status(state) {
+    const pill = $('connectBtn');
+    pill.classList.toggle('on', printer.connected);
+    pill.classList.toggle('busy', state === 'busy');
+    $('connectLabel').textContent = state === 'busy' ? 'Connecting…'
+      : printer.connected ? (printer.device.name || 'Printer') + ' ready' : 'Connect printer';
+  },
+
+  sync() {
+    const has = photos.length > 0;
+    if (current >= photos.length) current = photos.length - 1;
+    $('empty').hidden = has; $('editor').hidden = !has; $('bar').hidden = !has;
+    const box = $('thumbs'); box.textContent = '';
+    photos.forEach((p, i) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'thumb' + (i === current ? ' sel' : ''); b.setAttribute('aria-label', 'Photo ' + (i + 1));
+      const im = document.createElement('img'); im.src = p.thumb; im.alt = '';
+      b.appendChild(im); b.onclick = () => { current = i; ui.sync(); };
+      box.appendChild(b);
+    });
+    const add = document.createElement('button');
+    add.type = 'button'; add.className = 'thumb add'; add.textContent = '+'; add.setAttribute('aria-label', 'Add photos');
+    add.onclick = () => $('file').click();
+    box.appendChild(add);
+    if (!has) return;
+    const e = photos[current].edit;
+    $('zoom').value = e.zoom; $('bright').value = e.bright; $('contrast').value = e.contrast;
+    document.querySelectorAll('#aspectChips .chip').forEach(c => c.setAttribute('aria-pressed', String(c.dataset.aspect === String(e.aspect))));
+    document.querySelectorAll('#modeChips .chip').forEach(c => c.setAttribute('aria-pressed', String(c.dataset.mode === e.mode)));
+    render();
+  }
+};
+
+const edit = () => photos[current] && photos[current].edit;
+const change = fn => { const e = edit(); if (e) { fn(e); ui.sync(); } };
+
+$('empty').onclick = () => $('file').click();
+$('file').onchange = ev => { const f = Array.from(ev.target.files || []); ev.target.value = ''; if (f.length) addFiles(f); };
+
+document.querySelectorAll('.tabs button').forEach(t => t.onclick = () => {
+  document.querySelectorAll('.tabs button').forEach(x => x.setAttribute('aria-selected', String(x === t)));
+  document.querySelectorAll('[data-panel]').forEach(p => p.hidden = p.dataset.panel !== t.dataset.tab);
+});
+document.querySelectorAll('#aspectChips .chip').forEach(c => c.onclick = () => change(e => { e.aspect = c.dataset.aspect; e.panX = e.panY = 0; }));
+document.querySelectorAll('#modeChips .chip').forEach(c => c.onclick = () => change(e => { e.mode = c.dataset.mode; }));
+$('zoom').oninput = ev => { const e = edit(); if (e) { e.zoom = +ev.target.value; render(); } };
+$('bright').oninput = ev => { const e = edit(); if (e) { e.bright = +ev.target.value; render(); } };
+$('contrast').oninput = ev => { const e = edit(); if (e) { e.contrast = +ev.target.value; render(); } };
+$('rotL').onclick = () => change(e => { e.rot = (e.rot + 3) % 4; e.panX = e.panY = 0; });
+$('rotR').onclick = () => change(e => { e.rot = (e.rot + 1) % 4; e.panX = e.panY = 0; });
+$('flip').onclick = () => change(e => { e.flip = !e.flip; });
+$('resetBtn').onclick = () => { if (photos[current]) { photos[current].edit = fresh(); ui.sync(); } };
+$('removeBtn').onclick = () => { if (photos[current]) { photos.splice(current, 1); ui.sync(); } };
+$('less').onclick = () => { copies = Math.max(1, copies - 1); $('copies').textContent = copies; };
+$('more').onclick = () => { copies = Math.min(5, copies + 1); $('copies').textContent = copies; };
+
+// Drag to reposition
+let drag = null;
+preview.addEventListener('pointerdown', ev => { if (edit()) { drag = { x: ev.clientX, y: ev.clientY }; preview.setPointerCapture(ev.pointerId); } });
+preview.addEventListener('pointermove', ev => {
+  const e = edit(); if (!drag || !e) return;
+  const g = geometry(photos[current]), k = g.W / preview.getBoundingClientRect().width;
+  const clamp = v => Math.max(-1, Math.min(1, v));
+  if (g.ex > 1) e.panX = clamp(e.panX - (ev.clientX - drag.x) * k / (g.ex / 2));
+  if (g.ey > 1) e.panY = clamp(e.panY - (ev.clientY - drag.y) * k / (g.ey / 2));
+  drag = { x: ev.clientX, y: ev.clientY };
+  render();
+});
+['pointerup', 'pointercancel'].forEach(t => preview.addEventListener(t, () => { drag = null; }));
+
+// Settings
+$('widthSel').value = String(settings.width); $('feedSel').value = String(settings.feed);
+$('allDevices').checked = settings.allDevices; $('prefix').checked = settings.prefix;
+$('widthSel').onchange = ev => { settings.width = +ev.target.value; store.set('width', settings.width); render(); };
+$('feedSel').onchange = ev => { settings.feed = +ev.target.value; store.set('feed', settings.feed); };
+$('allDevices').onchange = ev => { settings.allDevices = ev.target.checked; store.set('allDevices', settings.allDevices); printer.forget(); ui.status(); };
+$('prefix').onchange = ev => { settings.prefix = ev.target.checked; store.set('prefix', settings.prefix); };
+
+/* ───────────── Connect + print ───────────── */
+const hasBle = !!(navigator.bluetooth && navigator.bluetooth.requestDevice);
+if (!hasBle) {
+  const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  $('noBleText').textContent = ios
+    ? 'Safari on iPhone and iPad has no Web Bluetooth. Install the free "Bluefy" browser from the App Store and open this page in it. You can still try out the editing here.'
+    : 'Open this page in Chrome or Edge (or Bluefy on iPhone/iPad). It also has to be served over https. You can still try out the editing here.';
+  $('noBle').hidden = false;
+}
+
+async function ensureConnected() {
+  if (printer.connected) return true;
+  if (!hasBle) { ui.error("This browser can't use Bluetooth — see the note at the top."); return false; }
+  ui.error(''); ui.status('busy');
+  try {
+    try { await printer.connect(settings.allDevices); }
+    catch (e) {
+      if (e.name === 'NotFoundError' && /cancel/i.test(e.message)) throw e;   // picker dismissed
+      if (!printer.device) throw e;
+      await sleep(600); await printer.connect(settings.allDevices);           // one retry: first GATT connect often drops
+    }
+    ui.status(); return true;
+  } catch (e) {
+    ui.status();
+    if (e.name === 'NotFoundError') {
+      if (!/cancel/i.test(e.message)) ui.error("Couldn't find the printer. Is it switched on? You can also tick \"Show every Bluetooth device\" in settings.");
+    } else {
+      printer.forget();
+      ui.error("Couldn't connect: " + e.message + '. Close the Phomemo app if it is open, switch the printer off and on, and try again.');
+    }
+    return false;
+  }
+}
+
+$('connectBtn').onclick = async () => {
+  if (printer.connected) { if (confirm('Disconnect the printer?')) { printer.forget(); ui.status(); } return; }
+  await ensureConnected();
+};
+
+async function runJob(label, jobs) {
+  if (busy) return;
+  if (!(await ensureConnected())) return;
+  busy = true; cancelled = false; ui.error('');
+  $('overlay').hidden = false; $('fill').style.width = '0';
+  try {
+    for (let i = 0; i < jobs.length; i++) {
+      $('progText').textContent = jobs.length > 1 ? label + ' ' + (i + 1) + ' of ' + jobs.length + '…' : label + '…';
+      await printer.send(jobs[i], f => { $('fill').style.width = ((i + f) / jobs.length * 100).toFixed(1) + '%'; }, () => cancelled);
+      await sleep(jobs.length > 1 ? 1500 : 400);
+    }
+  } catch (e) {
+    if (e.message !== 'cancelled') ui.error('Printing stopped: ' + e.message);
+  } finally {
+    busy = false; $('overlay').hidden = true; ui.status();
+  }
+}
+
+$('cancelBtn').onclick = () => { cancelled = true; };
+
+$('printBtn').onclick = () => {
+  if (!photos[current]) return;
+  draw();   // make sure the bits match what is on screen
+  const job = buildPrintJob(lastBits.bits, lastBits.W, lastBits.H, { feed: settings.feed, prefix: settings.prefix });
+  runJob('Printing', Array.from({ length: copies }, () => job));
+};
+
+/** A ruler pattern for checking the print-width setting. */
+function testStrip(W) {
+  const H = 96, bits = new Uint8Array(W * H);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const edge = x < 3 || x >= W - 3 || y < 3 || y >= H - 3;
+    const tick = y < 40 && x % 48 < 2, big = y < 60 && x % 96 < 3;
+    const check = y > 66 && y < 90 && (((x >> 3) + (y >> 3)) & 1);
+    if (edge || tick || big || check) bits[y * W + x] = 1;
+  }
+  return { bits, W, H };
+}
+$('testBtn').onclick = () => {
+  const t = testStrip(settings.width);
+  runJob('Printing test', [buildPrintJob(t.bits, t.W, t.H, { feed: settings.feed, prefix: settings.prefix })]);
+};
+
+ui.status();
+</script>
+</body>
+</html>
