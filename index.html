@@ -57,16 +57,6 @@
   .pick p { margin: 0; color: var(--muted); font-size: 14.5px; }
   .notice { background: #fff1d6; color: #5c4208; border-radius: 16px; padding: 14px 16px; margin-bottom: 14px; font-size: 14.5px; }
   .notice b { display: block; margin-bottom: 2px; }
-  details.settings { margin-top: 18px; }
-  details.settings summary { color: var(--muted); font-weight: 600; font-size: 14px; padding: 10px 2px; }
-  .panel { background: var(--card); border-radius: 18px; padding: 16px; }
-  .panel p { font-size: 13px; color: var(--muted); margin: 6px 0 0; }
-  .row { display: flex; align-items: center; gap: 12px; }
-  .row + .row { margin-top: 14px; }
-  .row > label { width: 120px; flex: none; font-weight: 600; font-size: 14.5px; }
-  .row select { flex: 1; min-height: 42px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--card); padding: 0 10px; min-width: 0; }
-  .check { display: flex; gap: 10px; align-items: flex-start; margin-top: 14px; font-size: 14.5px; }
-  .check input { width: 22px; height: 22px; accent-color: var(--accent); flex: none; margin: 0; }
 
   /* Edit */
   .stage { flex: 1; min-height: 0; display: flex; align-items: flex-start; justify-content: center; padding: 18px 22px; background: var(--card); margin: 0 10px; }
@@ -140,20 +130,6 @@
       <span class="btn primary">Choose a photo</span>
       <p>From your photos, or take a new one</p>
     </button>
-    <details class="settings">
-      <summary>Grown-up settings</summary>
-      <div class="panel">
-        <div class="row"><label for="widthSel">Print width</label>
-          <select id="widthSel"><option value="560">560 dots</option><option value="576">576 dots (default)</option><option value="624">624 dots (widest)</option></select></div>
-        <p>If the right edge of the test strip is cut off, pick a smaller width. If there are big white margins, try a larger one.</p>
-        <div class="row"><label for="feedSel">Paper after print</label>
-          <select id="feedSel"><option value="0">None</option><option value="2">A little</option><option value="4">Normal</option><option value="7">Lots</option></select></div>
-        <label class="check"><input type="checkbox" id="allDevices"><span>Show every Bluetooth device when connecting (use if the printer isn't listed)</span></label>
-        <label class="check"><input type="checkbox" id="prefix"><span>Send M02 wake-up prefix (try this if the printer connects but nothing prints)</span></label>
-        <label class="check"><input type="checkbox" id="sendDensity"><span>Send the Light / Medium / Heavy setting to the printer (untick if prints start with stray marks)</span></label>
-        <div class="row" style="margin-top:16px"><button type="button" class="btn" id="testBtn" style="flex:1">Print test strip</button></div>
-      </div>
-    </details>
   </div>
 </section>
 
@@ -403,10 +379,7 @@ const store = {
   get(k, d) { try { const v = localStorage.getItem('pp_' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem('pp_' + k, JSON.stringify(v)); } catch (e) {} }
 };
-const settings = {
-  width: store.get('width', 576), feed: store.get('feed', 4), allDevices: store.get('allDevices', false),
-  prefix: store.get('prefix', false), sendDensity: store.get('sendDensity', true), thick: store.get('thick', 'medium')
-};
+const settings = { width: 576, feed: 4, allDevices: false, prefix: false, sendDensity: true, thick: store.get('thick', 'medium') };
 const fresh = () => ({ rot: 0, flip: false, aspect: 'orig', zoom: 1, panX: 0, panY: 0, bright: 0, contrast: 0, filter: 'auto' });
 let photo = null;            // { src: canvas, edit: {...} }
 let copies = 1, adj = 0, lastGray = null, lastBits = null, cancelled = false, busy = false;
@@ -577,14 +550,6 @@ $('adjReset').onclick = () => { adj = 0; $('adj').value = 0; drawPreview(); };
 document.querySelectorAll('#thick .chip').forEach(c => c.onclick = () => { settings.thick = c.dataset.thick; store.set('thick', settings.thick); syncThick(); drawPreview(); });
 syncThick();
 
-// Grown-up settings
-$('widthSel').value = String(settings.width); $('feedSel').value = String(settings.feed);
-$('allDevices').checked = settings.allDevices; $('prefix').checked = settings.prefix; $('sendDensity').checked = settings.sendDensity;
-$('widthSel').onchange = ev => { settings.width = +ev.target.value; store.set('width', settings.width); };
-$('feedSel').onchange = ev => { settings.feed = +ev.target.value; store.set('feed', settings.feed); };
-$('allDevices').onchange = ev => { settings.allDevices = ev.target.checked; store.set('allDevices', settings.allDevices); printer.forget(); ui.status(); };
-$('prefix').onchange = ev => { settings.prefix = ev.target.checked; store.set('prefix', settings.prefix); };
-$('sendDensity').onchange = ev => { settings.sendDensity = ev.target.checked; store.set('sendDensity', settings.sendDensity); };
 
 /* ───────────── Connect + print ───────────── */
 const hasBle = !!(navigator.bluetooth && navigator.bluetooth.requestDevice);
@@ -611,7 +576,7 @@ async function ensureConnected() {
   } catch (e) {
     ui.status();
     if (e.name === 'NotFoundError') {
-      if (!/cancel/i.test(e.message)) ui.error("Couldn't find the printer. Is it switched on? You can also tick \"Show every Bluetooth device\" in settings.");
+      if (!/cancel/i.test(e.message)) ui.error("Couldn't find the printer. Is it switched on?");
     } else {
       printer.forget();
       ui.error("Couldn't connect: " + e.message + '. Close the Phomemo app if it is open, switch the printer off and on, and try again.');
@@ -653,21 +618,6 @@ $('printBtn').onclick = () => {
   runJob('Printing', Array.from({ length: copies }, () => job));
 };
 
-/** A ruler pattern for checking the print-width setting. */
-function testStrip(W) {
-  const H = 96, bits = new Uint8Array(W * H);
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const edge = x < 3 || x >= W - 3 || y < 3 || y >= H - 3;
-    const tick = y < 40 && x % 48 < 2, big = y < 60 && x % 96 < 3;
-    const check = y > 66 && y < 90 && (((x >> 3) + (y >> 3)) & 1);
-    if (edge || tick || big || check) bits[y * W + x] = 1;
-  }
-  return { bits, W, H };
-}
-$('testBtn').onclick = () => {
-  const t = testStrip(settings.width);
-  runJob('Printing test', [buildPrintJob(t.bits, t.W, t.H, jobOpts())]);
-};
 
 ui.status();
 </script>
