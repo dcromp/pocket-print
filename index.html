@@ -4,242 +4,227 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="theme-color" content="#fff6ec">
+<meta name="theme-color" content="#ffffff">
 <title>Pocket Print</title>
 <style>
   :root {
-    --bg: #fff6ec;
-    --card: #ffffff;
-    --ink: #2b2433;
-    --muted: #7d7487;
-    --line: #eadfd3;
-    --accent: #ff6b6b;
-    --accent-ink: #ffffff;
-    --soft: #ffe9d6;
-    --ok: #1f9d6b;
-    --radius: 18px;
+    --bg: #f3f5f8; --card: #ffffff; --ink: #2d3038; --muted: #8a8f99; --line: #e3e6eb;
+    --accent: #ff6b7a; --accent-ink: #ffffff; --ok: #1f9d6b;
   }
   @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: #1d1a22; --card: #2a2631; --ink: #f4eef8; --muted: #a79fb2;
-      --line: #3b3644; --soft: #37313f; --accent: #ff7b7b;
-    }
+    :root { --bg: #17181c; --card: #23252b; --ink: #f1f2f5; --muted: #9a9fab; --line: #353841; }
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { margin: 0; background: var(--bg); color: var(--ink); }
-  body {
-    font: 16px/1.4 ui-rounded, "SF Pro Rounded", -apple-system, system-ui, "Segoe UI", sans-serif;
-    padding: env(safe-area-inset-top) 16px calc(env(safe-area-inset-bottom) + 110px);
-    max-width: 560px; margin: 0 auto;
-  }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); overflow: hidden; }
+  body { font: 16px/1.4 -apple-system, system-ui, "Segoe UI", sans-serif; }
   button, select, input { font: inherit; color: inherit; }
-  button { cursor: pointer; border: 0; background: none; }
+  button { cursor: pointer; border: 0; background: none; padding: 0; }
   [hidden] { display: none !important; }
 
-  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 0 10px; }
-  h1 { font-size: 22px; margin: 0; letter-spacing: -0.01em; }
-  .pill {
-    display: inline-flex; align-items: center; gap: 8px; padding: 9px 14px; border-radius: 999px;
-    background: var(--card); border: 1.5px solid var(--line); font-weight: 600; font-size: 14px; min-height: 40px;
+  .screen { height: 100dvh; display: flex; flex-direction: column; max-width: 640px; margin: 0 auto; }
+  .top {
+    flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: calc(env(safe-area-inset-top) + 8px) 14px 8px; background: var(--card); min-height: 60px;
   }
-  .dot { width: 10px; height: 10px; border-radius: 50%; background: #c9c1d1; flex: none; }
+  .top h1 { font-size: 19px; font-weight: 600; margin: 0; }
+  .icon-btn { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; flex: none; }
+  .icon-btn svg, .tool svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .icon-btn.go { background: var(--accent); color: var(--accent-ink); }
+
+  .pill {
+    display: inline-flex; align-items: center; gap: 8px; padding: 0 14px; border-radius: 999px; min-height: 40px;
+    background: var(--bg); font-weight: 600; font-size: 14px; max-width: 60vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: #c3c7cf; flex: none; }
   .pill.on .dot { background: var(--ok); }
   .pill.busy .dot { background: #f2a93b; animation: pulse 1s infinite; }
   @keyframes pulse { 50% { opacity: .3; } }
 
-  .notice { background: var(--soft); border-radius: var(--radius); padding: 14px 16px; margin: 6px 0 14px; font-size: 14.5px; }
-  .notice b { display: block; margin-bottom: 2px; }
-  .notice.err { background: #ffe1e1; color: #7a1f1f; }
-
-  .empty {
-    border: 2.5px dashed var(--line); border-radius: 24px; padding: 44px 20px; text-align: center; margin-top: 10px;
-    display: flex; flex-direction: column; align-items: center; gap: 14px; width: 100%;
-  }
-  .empty .big { font-size: 54px; line-height: 1; }
-  .empty p { margin: 0; color: var(--muted); }
-
   .btn {
-    display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 20px;
-    border-radius: 14px; font-weight: 700; background: var(--card); border: 1.5px solid var(--line);
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 22px;
+    border-radius: 999px; font-weight: 700; background: var(--card); border: 2px solid var(--ink);
   }
-  .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
-  .btn:disabled { opacity: .45; }
-  .btn:active:not(:disabled) { transform: scale(.97); }
+  .btn.primary { background: var(--accent); color: var(--accent-ink); }
+  .btn:active { transform: scale(.97); }
 
-  .thumbs { display: flex; gap: 10px; overflow-x: auto; padding: 4px 2px 10px; scrollbar-width: none; }
-  .thumbs::-webkit-scrollbar { display: none; }
-  .thumb {
-    flex: none; width: 60px; height: 60px; border-radius: 14px; overflow: hidden; position: relative;
-    border: 3px solid transparent; background: var(--card); padding: 0;
+  /* Home */
+  .home-body { flex: 1; overflow-y: auto; padding: 16px 16px calc(env(safe-area-inset-bottom) + 24px); }
+  .pick {
+    width: 100%; aspect-ratio: 1.15; border-radius: 22px; background: var(--card); display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 14px; border: 2px dashed var(--line);
   }
-  .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .thumb.sel { border-color: var(--accent); }
-  .thumb.add { border: 2px dashed var(--line); font-size: 26px; color: var(--muted); }
-
-  .paper-wrap { display: flex; justify-content: center; padding: 6px 0 16px; }
-  .paper {
-    background: #fff; padding: 10px 12px 18px; width: min(100%, 330px);
-    box-shadow: 0 10px 28px rgba(60, 40, 20, .16), 0 1px 0 rgba(0,0,0,.05);
-    border-radius: 3px 3px 0 0; position: relative;
-  }
-  .paper::after {
-    content: ""; position: absolute; left: 0; right: 0; bottom: -8px; height: 8px;
-    background: linear-gradient(-45deg, transparent 6px, #fff 0) 0 0 / 12px 8px repeat-x,
-                linear-gradient(45deg, transparent 6px, #fff 0) 0 0 / 12px 8px repeat-x;
-    transform: scaleY(-1);
-  }
-  #preview { display: block; width: 100%; height: auto; touch-action: none; background: #fff; }
-  .hint { text-align: center; color: var(--muted); font-size: 13px; margin: 4px 0 12px; min-height: 18px; }
-
-  .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; background: var(--soft); padding: 5px; border-radius: 16px; }
-  .tabs button { min-height: 42px; border-radius: 12px; font-weight: 700; color: var(--muted); }
-  .tabs button[aria-selected="true"] { background: var(--card); color: var(--ink); box-shadow: 0 1px 4px rgba(0,0,0,.08); }
-  .panel { background: var(--card); border-radius: var(--radius); padding: 16px; margin-top: 10px; border: 1.5px solid var(--line); }
+  .pick svg { width: 64px; height: 64px; fill: none; stroke: var(--muted); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .pick p { margin: 0; color: var(--muted); font-size: 14.5px; }
+  .notice { background: #fff1d6; color: #5c4208; border-radius: 16px; padding: 14px 16px; margin-bottom: 14px; font-size: 14.5px; }
+  .notice b { display: block; margin-bottom: 2px; }
+  details.settings { margin-top: 18px; }
+  details.settings summary { color: var(--muted); font-weight: 600; font-size: 14px; padding: 10px 2px; }
+  .panel { background: var(--card); border-radius: 18px; padding: 16px; }
+  .panel p { font-size: 13px; color: var(--muted); margin: 6px 0 0; }
   .row { display: flex; align-items: center; gap: 12px; }
   .row + .row { margin-top: 14px; }
-  .row label { width: 92px; flex: none; font-weight: 600; font-size: 14.5px; }
-  .row input[type=range] { flex: 1; min-width: 0; accent-color: var(--accent); height: 32px; }
-  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
-  .chip { min-height: 42px; padding: 0 14px; border-radius: 12px; border: 1.5px solid var(--line); font-weight: 600; background: var(--card); }
-  .chip[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
-  .links { display: flex; justify-content: space-between; margin-top: 14px; }
-  .link { color: var(--muted); font-weight: 600; font-size: 14px; padding: 8px 4px; text-decoration: underline; }
-  .link.danger { color: #c0392b; }
-
-  .bar {
-    position: fixed; left: 0; right: 0; bottom: 0; padding: 12px 16px calc(env(safe-area-inset-bottom) + 12px);
-    background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
-    border-top: 1px solid var(--line);
-  }
-  .bar-in { max-width: 528px; margin: 0 auto; display: flex; gap: 10px; align-items: center; }
-  .stepper { display: flex; align-items: center; background: var(--card); border: 1.5px solid var(--line); border-radius: 14px; height: 54px; }
-  .stepper button { width: 42px; height: 100%; font-size: 22px; font-weight: 700; }
-  .stepper span { min-width: 30px; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
-  #printBtn { flex: 1; min-height: 54px; font-size: 18px; border-radius: 16px; }
-
-  details.settings { margin-top: 18px; }
-  details.settings summary { color: var(--muted); font-weight: 600; font-size: 14px; padding: 10px 2px; cursor: pointer; }
-  .settings .panel p { font-size: 13px; color: var(--muted); margin: 6px 0 0; }
-  .settings select { flex: 1; min-height: 42px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--card); padding: 0 10px; min-width: 0; }
-  .settings .row label { width: 120px; }
+  .row > label { width: 120px; flex: none; font-weight: 600; font-size: 14.5px; }
+  .row select { flex: 1; min-height: 42px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--card); padding: 0 10px; min-width: 0; }
   .check { display: flex; gap: 10px; align-items: flex-start; margin-top: 14px; font-size: 14.5px; }
   .check input { width: 22px; height: 22px; accent-color: var(--accent); flex: none; margin: 0; }
 
-  .overlay { position: fixed; inset: 0; background: rgba(30, 20, 35, .55); display: grid; place-items: center; padding: 24px; z-index: 10; }
-  .sheet { background: var(--card); border-radius: 24px; padding: 26px 22px; width: min(100%, 340px); text-align: center; }
-  .sheet .big { font-size: 46px; }
-  .sheet h2 { margin: 8px 0 14px; font-size: 19px; }
-  .track { height: 12px; border-radius: 999px; background: var(--soft); overflow: hidden; margin-bottom: 18px; }
+  /* Edit */
+  .stage { flex: 1; min-height: 0; display: flex; align-items: flex-start; justify-content: center; padding: 18px 22px; background: var(--card); margin: 0 10px; }
+  .stage canvas { max-width: 100%; max-height: 100%; outline: 2.5px solid var(--accent); touch-action: none; background: #fff; }
+  .tray { flex: none; background: var(--card); margin-top: 8px; border-bottom: 1px solid var(--line); min-height: 104px; display: flex; flex-direction: column; justify-content: center; }
+  .filters { display: flex; gap: 10px; overflow-x: auto; padding: 12px 14px; scrollbar-width: none; }
+  .filters::-webkit-scrollbar { display: none; }
+  .filter { flex: none; width: 76px; border-radius: 10px; overflow: hidden; position: relative; outline: 2.5px solid transparent; outline-offset: -2.5px; }
+  .filter canvas { width: 76px; height: 76px; display: block; }
+  .filter span { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,.6); color: #fff; font-size: 12.5px; padding: 2px 0 3px; text-align: center; }
+  .filter.sel { outline-color: var(--accent); }
+  .filter.sel span { background: var(--accent); }
+  .sliders { padding: 12px 22px; }
+  .srow { display: flex; align-items: center; gap: 16px; min-height: 40px; }
+  .srow svg { width: 24px; height: 24px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+  .srow span { width: 46px; flex: none; font-size: 13.5px; font-weight: 600; }
+  input[type=range] { flex: 1; min-width: 0; accent-color: var(--ink); height: 32px; }
+  .cut { padding: 12px 14px; }
+  .chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+  .chip { flex: none; min-height: 38px; padding: 0 14px; border-radius: 999px; border: 2px solid var(--ink); font-weight: 600; font-size: 14px; background: var(--card); }
+  .chip[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+  .tools { flex: none; display: flex; background: var(--card); padding: 8px 4px calc(env(safe-area-inset-bottom) + 8px); }
+  .tool { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12.5px; padding: 8px 0; min-height: 60px; }
+  .tool.sel { color: var(--accent); }
+
+  /* Preview */
+  .dims { flex: none; display: flex; justify-content: space-between; padding: 12px 16px 4px; color: var(--muted); font-size: 13.5px; }
+  .pv-body { flex: 1; min-height: 0; overflow-y: auto; padding: 10px 16px 24px; display: flex; justify-content: center; align-items: flex-start; }
+  .paper { background: #fff; width: min(100%, 330px); box-shadow: 0 6px 20px rgba(30, 40, 60, .12); padding: 0 0 14px; }
+  .paper canvas { display: block; width: 100%; height: auto; }
+  .sheet { flex: none; background: var(--card); border-radius: 18px 18px 0 0; padding: 0 16px calc(env(safe-area-inset-bottom) + 12px); box-shadow: 0 -4px 18px rgba(30,40,60,.06); }
+  .opts { padding: 18px 0 6px; }
+  .opt { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+  .opt > label, .opt > .lbl { width: 92px; flex: none; font-size: 14.5px; }
+  .stepper { flex: 1; display: grid; grid-template-columns: 1fr 1fr 1fr; border: 2px solid var(--ink); border-radius: 999px; height: 46px; overflow: hidden; }
+  .stepper > * { display: grid; place-items: center; font-size: 20px; }
+  .stepper span { border-left: 2px solid var(--ink); border-right: 2px solid var(--ink); font-variant-numeric: tabular-nums; }
+  .seg { flex: 1; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  .seg .chip { padding: 0; min-height: 42px; }
+  .reset { width: 40px; height: 40px; border: 1.5px solid var(--line); border-radius: 10px; display: grid; place-items: center; color: var(--muted); font-size: 18px; flex: none; }
+  .sheet-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 12px; }
+  .summary { text-align: left; }
+  .summary b { display: block; font-weight: 600; }
+  .summary small { color: var(--muted); font-size: 13px; }
+  #printBtn { min-width: 124px; }
+
+  .toast { position: fixed; left: 12px; right: 12px; top: calc(env(safe-area-inset-top) + 66px); z-index: 20; background: #ffe1e1; color: #7a1f1f;
+    border-radius: 14px; padding: 12px 14px; font-size: 14.5px; max-width: 616px; margin: 0 auto; box-shadow: 0 6px 20px rgba(0,0,0,.15); text-align: left; }
+  .overlay { position: fixed; inset: 0; background: rgba(20, 22, 30, .55); display: grid; place-items: center; padding: 24px; z-index: 30; }
+  .modal { background: var(--card); border-radius: 22px; padding: 26px 22px; width: min(100%, 340px); text-align: center; }
+  .modal h2 { margin: 0 0 16px; font-size: 19px; }
+  .track { height: 12px; border-radius: 999px; background: var(--bg); overflow: hidden; margin-bottom: 18px; }
   .fill { height: 100%; width: 0; background: var(--accent); border-radius: 999px; transition: width .15s linear; }
 </style>
 </head>
 <body>
 
-<header>
-  <h1>Pocket Print</h1>
-  <button id="connectBtn" class="pill" type="button"><span class="dot"></span><span id="connectLabel">Connect printer</span></button>
-</header>
+<input id="file" type="file" accept="image/*" hidden>
+<button id="error" class="toast" type="button" hidden></button>
 
-<div id="noBle" class="notice" hidden>
-  <b>This browser can't talk to the printer</b>
-  <span id="noBleText"></span>
-</div>
-<div id="error" class="notice err" hidden></div>
+<!-- 1. Home -->
+<section class="screen" id="home">
+  <div class="top">
+    <h1>Pocket Print</h1>
+    <button class="pill connect" type="button"><span class="dot"></span><span class="connect-label">Connect printer</span></button>
+  </div>
+  <div class="home-body">
+    <div id="noBle" class="notice" hidden><b>This browser can't talk to the printer</b><span id="noBleText"></span></div>
+    <button id="pick" class="pick" type="button">
+      <svg viewBox="0 0 24 24"><path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+      <span class="btn primary">Choose a photo</span>
+      <p>From your photos, or take a new one</p>
+    </button>
+    <details class="settings">
+      <summary>Grown-up settings</summary>
+      <div class="panel">
+        <div class="row"><label for="widthSel">Print width</label>
+          <select id="widthSel"><option value="560">560 dots</option><option value="576">576 dots (default)</option><option value="624">624 dots (widest)</option></select></div>
+        <p>If the right edge of the test strip is cut off, pick a smaller width. If there are big white margins, try a larger one.</p>
+        <div class="row"><label for="feedSel">Paper after print</label>
+          <select id="feedSel"><option value="0">None</option><option value="2">A little</option><option value="4">Normal</option><option value="7">Lots</option></select></div>
+        <label class="check"><input type="checkbox" id="allDevices"><span>Show every Bluetooth device when connecting (use if the printer isn't listed)</span></label>
+        <label class="check"><input type="checkbox" id="prefix"><span>Send M02 wake-up prefix (try this if the printer connects but nothing prints)</span></label>
+        <label class="check"><input type="checkbox" id="sendDensity"><span>Send the Light / Medium / Heavy setting to the printer (untick if prints start with stray marks)</span></label>
+        <div class="row" style="margin-top:16px"><button type="button" class="btn" id="testBtn" style="flex:1">Print test strip</button></div>
+      </div>
+    </details>
+  </div>
+</section>
 
-<input id="file" type="file" accept="image/*" multiple hidden>
+<!-- 2. Edit -->
+<section class="screen" id="edit" hidden>
+  <div class="top">
+    <button class="icon-btn" type="button" id="editBack" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button class="icon-btn go" type="button" id="toPreview" aria-label="Print preview"><svg viewBox="0 0 24 24"><path d="M7 9V4h10v5M6 17H4v-7h16v7h-2M7 14h10v6H7z"/></svg></button>
+  </div>
+  <div class="stage"><canvas id="canvas" width="576" height="576"></canvas></div>
 
-<button id="empty" class="empty" type="button">
-  <span class="big" aria-hidden="true">🖼️</span>
-  <span class="btn primary">Choose photos</span>
-  <p>Pick one or more pictures to print</p>
-</button>
-
-<main id="editor" hidden>
-  <div id="thumbs" class="thumbs"></div>
-
-  <div class="paper-wrap"><div class="paper"><canvas id="preview" width="576" height="576"></canvas></div></div>
-  <div id="hint" class="hint"></div>
-
-  <div class="tabs" role="tablist">
-    <button type="button" role="tab" data-tab="shape" aria-selected="true">Shape</button>
-    <button type="button" role="tab" data-tab="adjust" aria-selected="false">Adjust</button>
-    <button type="button" role="tab" data-tab="style" aria-selected="false">Style</button>
+  <div class="tray">
+    <div class="filters" data-panel="filter" id="filters"></div>
+    <div class="sliders" data-panel="adjust" hidden>
+      <div class="srow"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg>
+        <input id="bright" type="range" min="-100" max="100" value="0" aria-label="Brightness"></div>
+      <div class="srow"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg>
+        <input id="contrast" type="range" min="-100" max="100" value="0" aria-label="Contrast"></div>
+    </div>
+    <div class="cut" data-panel="cut" hidden>
+      <div class="chips" id="aspectChips">
+        <button type="button" class="chip" data-aspect="orig">Whole photo</button>
+        <button type="button" class="chip" data-aspect="1">Square</button>
+        <button type="button" class="chip" data-aspect="0.75">Tall</button>
+        <button type="button" class="chip" data-aspect="1.3333">Wide</button>
+        <button type="button" class="chip" id="flip">Flip</button>
+      </div>
+      <div class="srow" style="margin-top:8px"><span>Zoom</span><input id="zoom" type="range" min="1" max="4" step="0.01" value="1" aria-label="Zoom"></div>
+    </div>
   </div>
 
-  <section class="panel" data-panel="shape">
-    <div class="chips" id="aspectChips">
-      <button type="button" class="chip" data-aspect="orig">Whole photo</button>
-      <button type="button" class="chip" data-aspect="1">Square</button>
-      <button type="button" class="chip" data-aspect="0.75">Tall</button>
-      <button type="button" class="chip" data-aspect="1.3333">Wide</button>
-    </div>
-    <div class="row" style="margin-top:16px">
-      <label for="zoom">Zoom</label>
-      <input id="zoom" type="range" min="1" max="4" step="0.01" value="1">
-    </div>
-    <div class="row">
-      <button type="button" class="btn" id="rotL" style="flex:1">↺ Turn</button>
-      <button type="button" class="btn" id="rotR" style="flex:1">↻ Turn</button>
-      <button type="button" class="btn" id="flip" style="flex:1">⇋ Flip</button>
-    </div>
-  </section>
-
-  <section class="panel" data-panel="adjust" hidden>
-    <div class="row"><label for="bright">Brightness</label><input id="bright" type="range" min="-100" max="100" value="0"></div>
-    <div class="row"><label for="contrast">Contrast</label><input id="contrast" type="range" min="-100" max="100" value="0"></div>
-  </section>
-
-  <section class="panel" data-panel="style" hidden>
-    <div class="chips" id="modeChips">
-      <button type="button" class="chip" data-mode="photo">Photo</button>
-      <button type="button" class="chip" data-mode="dots">Comic dots</button>
-      <button type="button" class="chip" data-mode="line">Drawing / text</button>
-    </div>
-  </section>
-
-  <div class="links">
-    <button type="button" class="link" id="resetBtn">Reset edits</button>
-    <button type="button" class="link danger" id="removeBtn">Remove photo</button>
+  <div class="tools">
+    <button type="button" class="tool" id="replace"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="13" height="13" rx="2"/><path d="M20 8v11a1 1 0 0 1-1 1H8M6 13l3-3 3 3 2-2 2 2"/></svg>Replace</button>
+    <button type="button" class="tool" data-tool="cut"><svg viewBox="0 0 24 24"><path d="M7 2v15h15M2 7h15v15"/></svg>Cut</button>
+    <button type="button" class="tool" id="rotate"><svg viewBox="0 0 24 24"><rect x="3" y="9" width="12" height="12" rx="2"/><path d="M9 4h7a4 4 0 0 1 4 4v3M17.5 8.5L20 11l2.5-2.5"/></svg>Rotate</button>
+    <button type="button" class="tool sel" data-tool="filter"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="5"/><circle cx="8" cy="15" r="5"/><circle cx="16" cy="15" r="5"/></svg>Filter</button>
+    <button type="button" class="tool" data-tool="adjust"><svg viewBox="0 0 24 24"><path d="M3 6h9M18 6h3M3 12h3M12 12h9M3 18h11M20 18h1"/><circle cx="15" cy="6" r="2.5"/><circle cx="9" cy="12" r="2.5"/><circle cx="17" cy="18" r="2.5"/></svg>Adjustment</button>
   </div>
-</main>
+</section>
 
-<details class="settings">
-  <summary>Grown-up settings</summary>
-  <div class="panel">
-    <div class="row">
-      <label for="widthSel">Print width</label>
-      <select id="widthSel">
-        <option value="560">560 dots</option>
-        <option value="576">576 dots (default)</option>
-        <option value="624">624 dots (widest)</option>
-      </select>
-    </div>
-    <p>If the right edge of the test strip is cut off, pick a smaller width. If there are big white margins, try a larger one.</p>
-    <div class="row">
-      <label for="feedSel">Paper after print</label>
-      <select id="feedSel">
-        <option value="0">None</option><option value="2">A little</option>
-        <option value="4">Normal</option><option value="7">Lots</option>
-      </select>
-    </div>
-    <label class="check"><input type="checkbox" id="allDevices"><span>Show every Bluetooth device when connecting (use if the printer isn't listed)</span></label>
-    <label class="check"><input type="checkbox" id="prefix"><span>Send M02 wake-up prefix (try this if the printer connects but nothing prints)</span></label>
-    <div class="row" style="margin-top:16px"><button type="button" class="btn" id="testBtn" style="flex:1">Print test strip</button></div>
+<!-- 3. Print preview -->
+<section class="screen" id="preview" hidden>
+  <div class="top">
+    <button class="icon-btn" type="button" id="previewBack" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <h1>Print preview</h1>
+    <button class="pill connect" type="button"><span class="dot"></span><span class="connect-label">Connect</span></button>
   </div>
-</details>
-
-<div class="bar" id="bar" hidden>
-  <div class="bar-in">
-    <div class="stepper" aria-label="Copies">
-      <button type="button" id="less" aria-label="Fewer copies">−</button><span id="copies">1</span><button type="button" id="more" aria-label="More copies">+</button>
+  <div class="dims"><span id="dimLen"></span><span>Width: 5.3cm</span></div>
+  <div class="pv-body"><div class="paper"><canvas id="pvCanvas" width="576" height="576"></canvas></div></div>
+  <div class="sheet">
+    <div class="opts" id="opts" hidden>
+      <div class="opt"><span class="lbl">Copies</span>
+        <div class="stepper"><button type="button" id="less" aria-label="Fewer copies">−</button><span id="copies">1</span><button type="button" id="more" aria-label="More copies">+</button></div></div>
+      <div class="opt"><label for="adj">Image Adjustment</label>
+        <input id="adj" type="range" min="-100" max="100" value="0"><button type="button" class="reset" id="adjReset" aria-label="Reset">↺</button></div>
+      <div class="opt" style="margin-bottom:6px"><span class="lbl">Thickness</span>
+        <div class="seg" id="thick">
+          <button type="button" class="chip" data-thick="light">Light</button>
+          <button type="button" class="chip" data-thick="medium">Medium</button>
+          <button type="button" class="chip" data-thick="heavy">Heavy</button>
+        </div></div>
     </div>
-    <button type="button" class="btn primary" id="printBtn">Print</button>
+    <div class="sheet-foot">
+      <button type="button" class="summary" id="optsToggle"><b>Print settings <span id="caret">⌃</span></b><small id="summary"></small></button>
+      <button type="button" class="btn primary" id="printBtn">Print</button>
+    </div>
   </div>
-</div>
+</section>
 
 <div class="overlay" id="overlay" hidden>
-  <div class="sheet">
-    <div class="big" aria-hidden="true">🖨️</div>
+  <div class="modal">
     <h2 id="progText">Printing…</h2>
     <div class="track"><div class="fill" id="fill"></div></div>
     <button type="button" class="btn" id="cancelBtn">Stop</button>
@@ -252,10 +237,11 @@
 /* ───────────── Printer protocol (Phomemo M02 family, ESC/POS raster) ─────────────
    Reverse-engineered by the phomemo-tools and phomymo open-source projects.
    BLE service 0xFF00, write characteristic 0xFF02, notify 0xFF03.
-   Job = ESC @ (init), ESC a 1 (centre), then GS v 0 raster blocks of at most
-   255 lines each, then ESC d n (feed n lines). */
+   Job = ESC @ (init), ESC a 1 (centre), optional 1F 11 02 n (density), then GS v 0
+   raster blocks of at most 255 lines each, then ESC d n (feed n lines). */
 const BLE_SERVICE = 0xff00, BLE_WRITE = 0xff02, BLE_NOTIFY = 0xff03;
 const CHUNK = 128, CHUNK_DELAY = 20, MAX_LINES = 255, MAX_HEIGHT = 2400;
+const DENSITY = { light: 0x01, medium: 0x03, heavy: 0x04 };
 
 /** bits: Uint8Array of width*height, 1 = black. Returns the full byte stream. */
 function buildPrintJob(bits, width, height, opts) {
@@ -264,6 +250,7 @@ function buildPrintJob(bits, width, height, opts) {
   const wb = width / 8, out = [];
   if (opts.prefix) out.push(0x10, 0xff, 0xfe, 0x01);
   out.push(0x1b, 0x40, 0x1b, 0x61, 0x01);
+  if (opts.density != null) out.push(0x1f, 0x11, 0x02, opts.density);
   for (let y0 = 0; y0 < height; y0 += MAX_LINES) {
     const lines = Math.min(MAX_LINES, height - y0);
     out.push(0x1d, 0x76, 0x30, 0x00, wb & 0xff, wb >> 8, lines & 0xff, lines >> 8);
@@ -336,21 +323,52 @@ const printer = {
   }
 };
 
-/* ───────────── Image → 1-bit ───────────── */
+/* ───────────── Image processing ───────────── */
+const FILTERS = [
+  { id: 'plain', label: 'Original', mode: 'photo' },
+  { id: 'auto',  label: 'Auto',     mode: 'photo' },
+  { id: 'port',  label: 'Portrait', mode: 'photo' },
+  { id: 'bold',  label: 'Bold',     mode: 'photo' },
+  { id: 'line',  label: 'Line',     mode: 'line' },
+  { id: 'dots',  label: 'Dots',     mode: 'dots' }
+];
+const filterOf = id => FILTERS.find(f => f.id === id) || FILTERS[1];
+
+/** RGBA → greyscale (0–255 floats) with the filter's tone curve, then brightness/contrast. */
+function toGray(rgba, n, filter, bright, contrast) {
+  const g = new Float32Array(n), hist = new Uint32Array(256);
+  for (let i = 0, p = 0; i < n; i++, p += 4) {
+    const a = rgba[p + 3] / 255;
+    const v = (0.299 * rgba[p] + 0.587 * rgba[p + 1] + 0.114 * rgba[p + 2]) * a + 255 * (1 - a);
+    g[i] = v; hist[v | 0]++;
+  }
+  if (filter !== 'plain') { // auto-levels: stretch between the 0.5% and 99.5% points
+    let lo = 0, hi = 255, acc = 0; const cut = n * 0.005;
+    while (lo < 254 && (acc += hist[lo]) < cut) lo++;
+    acc = 0; while (hi > lo + 1 && (acc += hist[hi]) < cut) hi--;
+    const span = Math.max(1, hi - lo);
+    for (let i = 0; i < n; i++) {
+      let v = (g[i] - lo) / span; v = v < 0 ? 0 : v > 1 ? 1 : v;
+      if (filter === 'port') v = (Math.pow(v, 0.72) - 0.5) * 0.9 + 0.52;         // lift shadows, soften
+      else if (filter === 'bold') v = 0.35 * v + 0.65 * (v < 0.5 ? 2 * v * v : 1 - 2 * (1 - v) * (1 - v));
+      else v = Math.pow(v, 0.88);
+      g[i] = v * 255;
+    }
+  }
+  const c = contrast >= 0 ? 1 + contrast / 50 : 1 + contrast / 125, b = bright * 1.1;
+  if (c !== 1 || b) for (let i = 0; i < n; i++) {
+    const v = (g[i] - 128) * c + 128 + b; g[i] = v < 0 ? 0 : v > 255 ? 255 : v;
+  }
+  return g;
+}
+
 const BAYER = [0,48,12,60,3,51,15,63,32,16,44,28,35,19,47,31,8,56,4,52,11,59,7,55,40,24,36,20,43,27,39,23,
                2,50,14,62,1,49,13,61,34,18,46,30,33,17,45,29,10,58,6,54,9,57,5,53,42,26,38,22,41,25,37,21];
 
-/** RGBA pixels → Uint8Array of 0/1 (1 = black). */
-function toBits(rgba, w, h, bright, contrast, mode) {
-  const n = w * h, g = new Float32Array(n);
-  const c = contrast >= 0 ? 1 + contrast / 50 : 1 + contrast / 125;   // -100 → 0.2×, +100 → 3×
-  const b = bright * 1.1;
-  for (let i = 0, p = 0; i < n; i++, p += 4) {
-    const a = rgba[p + 3] / 255;
-    const lum = (0.299 * rgba[p] + 0.587 * rgba[p + 1] + 0.114 * rgba[p + 2]) * a + 255 * (1 - a);
-    const v = (lum - 128) * c + 128 + b;
-    g[i] = v < 0 ? 0 : v > 255 ? 255 : v;
-  }
+/** Greyscale → Uint8Array of 0/1 (1 = black). adj (-100…100) lightens or darkens. */
+function dither(gray, w, h, mode, adj) {
+  const n = w * h, g = new Float32Array(n), shift = (adj || 0) * 0.9;
+  for (let i = 0; i < n; i++) g[i] = gray[i] + shift;
   const bits = new Uint8Array(n);
   if (mode === 'line') {
     for (let i = 0; i < n; i++) bits[i] = g[i] < 128 ? 1 : 0;
@@ -359,7 +377,7 @@ function toBits(rgba, w, h, bright, contrast, mode) {
       bits[i] = g[i] < (BAYER[(y & 7) * 8 + (x & 7)] + 0.5) * 4 ? 1 : 0;
   } else { // Floyd–Steinberg
     for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) {
-      const old = g[i], nw = old < 128 ? 0 : 255, err = old - nw;
+      const old = g[i] < 0 ? 0 : g[i] > 255 ? 255 : g[i], nw = old < 128 ? 0 : 255, err = old - nw;
       bits[i] = nw ? 0 : 1;
       if (x + 1 < w) g[i + 1] += err * 7 / 16;
       if (y + 1 < h) {
@@ -372,6 +390,13 @@ function toBits(rgba, w, h, bright, contrast, mode) {
   return bits;
 }
 
+function paint(ctx, img, values, isBits) {
+  const d = new Uint32Array(img.data.buffer);
+  if (isBits) for (let i = 0; i < values.length; i++) d[i] = values[i] ? 0xff1a1a1a : 0xffffffff;
+  else for (let i = 0; i < values.length; i++) { const v = values[i] | 0; d[i] = 0xff000000 | v << 16 | v << 8 | v; }
+  ctx.putImageData(img, 0, 0);
+}
+
 /* ───────────── App state ───────────── */
 const $ = id => document.getElementById(id);
 const store = {
@@ -379,22 +404,23 @@ const store = {
   set(k, v) { try { localStorage.setItem('pp_' + k, JSON.stringify(v)); } catch (e) {} }
 };
 const settings = {
-  width: store.get('width', 576), feed: store.get('feed', 4),
-  allDevices: store.get('allDevices', false), prefix: store.get('prefix', false)
+  width: store.get('width', 576), feed: store.get('feed', 4), allDevices: store.get('allDevices', false),
+  prefix: store.get('prefix', false), sendDensity: store.get('sendDensity', true), thick: store.get('thick', 'medium')
 };
-const fresh = () => ({ rot: 0, flip: false, aspect: 'orig', zoom: 1, panX: 0, panY: 0, bright: 0, contrast: 0, mode: 'photo' });
-const photos = [];           // { src: canvas, thumb: url, edit: {...} }
-let current = -1, copies = 1, lastBits = null, cancelled = false, busy = false;
+const fresh = () => ({ rot: 0, flip: false, aspect: 'orig', zoom: 1, panX: 0, panY: 0, bright: 0, contrast: 0, filter: 'auto' });
+let photo = null;            // { src: canvas, edit: {...} }
+let copies = 1, adj = 0, lastGray = null, lastBits = null, cancelled = false, busy = false;
 
-const preview = $('preview'), pctx = preview.getContext('2d', { willReadFrequently: true });
+const canvas = $('canvas'), ctx = canvas.getContext('2d', { willReadFrequently: true });
+const pvCanvas = $('pvCanvas'), pvCtx = pvCanvas.getContext('2d');
 
 /* ───────────── Rendering ───────────── */
 let queued = false;
 function render() { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; draw(); }); } }
 
-function geometry(p) {
-  const e = p.edit, odd = e.rot % 2 === 1;
-  const sw = odd ? p.src.height : p.src.width, sh = odd ? p.src.width : p.src.height;
+function geometry() {
+  const e = photo.edit, odd = e.rot % 2 === 1;
+  const sw = odd ? photo.src.height : photo.src.width, sh = odd ? photo.src.width : photo.src.height;
   const W = settings.width;
   const aspect = e.aspect === 'orig' ? sw / sh : +e.aspect;
   const H = Math.max(8, Math.min(MAX_HEIGHT, Math.round(W / aspect)));
@@ -402,32 +428,59 @@ function geometry(p) {
   return { W, H, scale, ex: sw * scale - W, ey: sh * scale - H };
 }
 
+/** Draws the edit view (greyscale with the chosen filter) and remembers the grey values. */
 function draw() {
-  const p = photos[current];
-  if (!p) return;
-  const e = p.edit, g = geometry(p);
-  if (preview.width !== g.W || preview.height !== g.H) { preview.width = g.W; preview.height = g.H; }
-  pctx.setTransform(1, 0, 0, 1, 0, 0);
-  pctx.fillStyle = '#fff'; pctx.fillRect(0, 0, g.W, g.H);
-  pctx.imageSmoothingEnabled = true; pctx.imageSmoothingQuality = 'high';
-  pctx.translate(g.W / 2 - e.panX * g.ex / 2, g.H / 2 - e.panY * g.ey / 2);
-  pctx.rotate(e.rot * Math.PI / 2);
-  pctx.scale((e.flip ? -1 : 1) * g.scale, g.scale);
-  pctx.drawImage(p.src, -p.src.width / 2, -p.src.height / 2);
-  pctx.setTransform(1, 0, 0, 1, 0, 0);
+  if (!photo) return;
+  const e = photo.edit, g = geometry();
+  if (canvas.width !== g.W || canvas.height !== g.H) { canvas.width = g.W; canvas.height = g.H; }
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, g.W, g.H);
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  ctx.translate(g.W / 2 - e.panX * g.ex / 2, g.H / 2 - e.panY * g.ey / 2);
+  ctx.rotate(e.rot * Math.PI / 2);
+  ctx.scale((e.flip ? -1 : 1) * g.scale, g.scale);
+  ctx.drawImage(photo.src, -photo.src.width / 2, -photo.src.height / 2);
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
 
-  const img = pctx.getImageData(0, 0, g.W, g.H);
-  const bits = toBits(img.data, g.W, g.H, e.bright, e.contrast, e.mode);
-  const d = new Uint32Array(img.data.buffer);
-  for (let i = 0; i < bits.length; i++) d[i] = bits[i] ? 0xff1a1a1a : 0xffffffff;
-  pctx.putImageData(img, 0, 0);
-  lastBits = { bits, W: g.W, H: g.H };
-
-  const mm = Math.round(g.H / 300 * 25.4);
-  $('hint').textContent = (g.ex > 1 || g.ey > 1 ? 'Drag the picture to move it · ' : '') + 'about ' + mm + ' mm of paper';
+  const img = ctx.getImageData(0, 0, g.W, g.H), mode = filterOf(e.filter).mode;
+  const gray = toGray(img.data, g.W * g.H, e.filter, e.bright, e.contrast);
+  lastGray = { gray, W: g.W, H: g.H, mode };
+  if (mode === 'photo') paint(ctx, img, gray, false);
+  else paint(ctx, img, dither(gray, g.W, g.H, mode, 0), true);
 }
 
-/* ───────────── Loading photos ───────────── */
+/** Draws the print preview: exactly the dots that will be sent to the printer. */
+function drawPreview() {
+  if (!lastGray) return;
+  const { gray, W, H, mode } = lastGray;
+  const bits = dither(gray, W, H, mode, adj);
+  if (pvCanvas.width !== W || pvCanvas.height !== H) { pvCanvas.width = W; pvCanvas.height = H; }
+  paint(pvCtx, pvCtx.createImageData(W, H), bits, true);
+  lastBits = { bits, W, H };
+  $('dimLen').textContent = 'Length ' + (H / 300 * 2.54).toFixed(2) + 'cm';
+  $('summary').textContent = '· ' + copies + (copies > 1 ? ' copies' : ' copy') + ', ' + settings.thick[0].toUpperCase() + settings.thick.slice(1);
+}
+
+function buildFilterStrip() {
+  const box = $('filters'); box.textContent = '';
+  const S = 152, t = document.createElement('canvas'); t.width = t.height = S;
+  const k = Math.max(S / photo.src.width, S / photo.src.height), tc = t.getContext('2d', { willReadFrequently: true });
+  tc.fillStyle = '#fff'; tc.fillRect(0, 0, S, S);
+  tc.drawImage(photo.src, (S - photo.src.width * k) / 2, (S - photo.src.height * k) / 2, photo.src.width * k, photo.src.height * k);
+  const base = tc.getImageData(0, 0, S, S);
+  FILTERS.forEach(f => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'filter'; b.dataset.filter = f.id;
+    const c = document.createElement('canvas'); c.width = c.height = S;
+    const gray = toGray(base.data, S * S, f.id, 0, 0), cc = c.getContext('2d');
+    if (f.mode === 'photo') paint(cc, cc.createImageData(S, S), gray, false);
+    else paint(cc, cc.createImageData(S, S), dither(gray, S, S, f.mode, 0), true);
+    const s = document.createElement('span'); s.textContent = f.label;
+    b.append(c, s); b.onclick = () => { photo.edit.filter = f.id; ui.sync(); };
+    box.appendChild(b);
+  });
+}
+
+/* ───────────── Loading a photo ───────────── */
 function loadImage(file) {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file), img = new Image();
@@ -438,107 +491,100 @@ function loadImage(file) {
       c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k));
       const x = c.getContext('2d'); x.imageSmoothingQuality = 'high';
       x.drawImage(img, 0, 0, c.width, c.height);
-      const t = document.createElement('canvas'); t.width = t.height = 120;
-      const s = Math.max(120 / c.width, 120 / c.height);
-      t.getContext('2d').drawImage(c, (120 - c.width * s) / 2, (120 - c.height * s) / 2, c.width * s, c.height * s);
       URL.revokeObjectURL(url);
-      resolve({ src: c, thumb: t.toDataURL('image/jpeg', 0.7), edit: fresh() });
+      resolve({ src: c, edit: fresh() });
     };
-    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("Couldn't open " + (file.name || 'that picture'))); };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("Couldn't open that picture. Try a different one.")); };
     img.src = url;
   });
 }
 
-async function addFiles(files) {
+async function setFile(file) {
   ui.error('');
-  for (const f of files) {
-    try { photos.push(await loadImage(f)); current = photos.length - 1; }
-    catch (e) { ui.error(e.message); }
-  }
-  ui.sync();
+  try { photo = await loadImage(file); }
+  catch (e) { ui.error(e.message); return; }
+  buildFilterStrip(); ui.show('edit'); ui.sync();
 }
 
 /* ───────────── UI ───────────── */
 const ui = {
   error(msg) { $('error').hidden = !msg; $('error').textContent = msg || ''; },
 
+  show(name) {
+    ['home', 'edit', 'preview'].forEach(s => { $(s).hidden = s !== name; });
+    if (name === 'preview') { draw(); drawPreview(); }
+  },
+
   status(state) {
-    const pill = $('connectBtn');
-    pill.classList.toggle('on', printer.connected);
-    pill.classList.toggle('busy', state === 'busy');
-    $('connectLabel').textContent = state === 'busy' ? 'Connecting…'
-      : printer.connected ? (printer.device.name || 'Printer') + ' ready' : 'Connect printer';
+    document.querySelectorAll('.connect').forEach(pill => {
+      pill.classList.toggle('on', printer.connected);
+      pill.classList.toggle('busy', state === 'busy');
+      pill.querySelector('.connect-label').textContent = state === 'busy' ? 'Connecting…'
+        : printer.connected ? (printer.device.name || 'Printer') + ' ready' : 'Connect printer';
+    });
   },
 
   sync() {
-    const has = photos.length > 0;
-    if (current >= photos.length) current = photos.length - 1;
-    $('empty').hidden = has; $('editor').hidden = !has; $('bar').hidden = !has;
-    const box = $('thumbs'); box.textContent = '';
-    photos.forEach((p, i) => {
-      const b = document.createElement('button');
-      b.type = 'button'; b.className = 'thumb' + (i === current ? ' sel' : ''); b.setAttribute('aria-label', 'Photo ' + (i + 1));
-      const im = document.createElement('img'); im.src = p.thumb; im.alt = '';
-      b.appendChild(im); b.onclick = () => { current = i; ui.sync(); };
-      box.appendChild(b);
-    });
-    const add = document.createElement('button');
-    add.type = 'button'; add.className = 'thumb add'; add.textContent = '+'; add.setAttribute('aria-label', 'Add photos');
-    add.onclick = () => $('file').click();
-    box.appendChild(add);
-    if (!has) return;
-    const e = photos[current].edit;
+    if (!photo) return;
+    const e = photo.edit;
     $('zoom').value = e.zoom; $('bright').value = e.bright; $('contrast').value = e.contrast;
-    document.querySelectorAll('#aspectChips .chip').forEach(c => c.setAttribute('aria-pressed', String(c.dataset.aspect === String(e.aspect))));
-    document.querySelectorAll('#modeChips .chip').forEach(c => c.setAttribute('aria-pressed', String(c.dataset.mode === e.mode)));
+    document.querySelectorAll('#aspectChips [data-aspect]').forEach(c => c.setAttribute('aria-pressed', String(c.dataset.aspect === String(e.aspect))));
+    document.querySelectorAll('.filter').forEach(f => f.classList.toggle('sel', f.dataset.filter === e.filter));
     render();
   }
 };
 
-const edit = () => photos[current] && photos[current].edit;
-const change = fn => { const e = edit(); if (e) { fn(e); ui.sync(); } };
+$('error').onclick = () => ui.error('');
+$('pick').onclick = $('replace').onclick = () => $('file').click();
+$('file').onchange = ev => { const f = ev.target.files && ev.target.files[0]; ev.target.value = ''; if (f) setFile(f); };
+$('editBack').onclick = () => ui.show('home');
+$('toPreview').onclick = () => ui.show('preview');
+$('previewBack').onclick = () => ui.show('edit');
 
-$('empty').onclick = () => $('file').click();
-$('file').onchange = ev => { const f = Array.from(ev.target.files || []); ev.target.value = ''; if (f.length) addFiles(f); };
-
-document.querySelectorAll('.tabs button').forEach(t => t.onclick = () => {
-  document.querySelectorAll('.tabs button').forEach(x => x.setAttribute('aria-selected', String(x === t)));
-  document.querySelectorAll('[data-panel]').forEach(p => p.hidden = p.dataset.panel !== t.dataset.tab);
+document.querySelectorAll('.tool[data-tool]').forEach(t => t.onclick = () => {
+  document.querySelectorAll('.tool[data-tool]').forEach(x => x.classList.toggle('sel', x === t));
+  document.querySelectorAll('[data-panel]').forEach(p => { p.hidden = p.dataset.panel !== t.dataset.tool; });
 });
-document.querySelectorAll('#aspectChips .chip').forEach(c => c.onclick = () => change(e => { e.aspect = c.dataset.aspect; e.panX = e.panY = 0; }));
-document.querySelectorAll('#modeChips .chip').forEach(c => c.onclick = () => change(e => { e.mode = c.dataset.mode; }));
-$('zoom').oninput = ev => { const e = edit(); if (e) { e.zoom = +ev.target.value; render(); } };
-$('bright').oninput = ev => { const e = edit(); if (e) { e.bright = +ev.target.value; render(); } };
-$('contrast').oninput = ev => { const e = edit(); if (e) { e.contrast = +ev.target.value; render(); } };
-$('rotL').onclick = () => change(e => { e.rot = (e.rot + 3) % 4; e.panX = e.panY = 0; });
-$('rotR').onclick = () => change(e => { e.rot = (e.rot + 1) % 4; e.panX = e.panY = 0; });
+const change = fn => { if (photo) { fn(photo.edit); ui.sync(); } };
+$('rotate').onclick = () => change(e => { e.rot = (e.rot + 1) % 4; e.panX = e.panY = 0; });
 $('flip').onclick = () => change(e => { e.flip = !e.flip; });
-$('resetBtn').onclick = () => { if (photos[current]) { photos[current].edit = fresh(); ui.sync(); } };
-$('removeBtn').onclick = () => { if (photos[current]) { photos.splice(current, 1); ui.sync(); } };
-$('less').onclick = () => { copies = Math.max(1, copies - 1); $('copies').textContent = copies; };
-$('more').onclick = () => { copies = Math.min(5, copies + 1); $('copies').textContent = copies; };
+document.querySelectorAll('#aspectChips [data-aspect]').forEach(c => c.onclick = () => change(e => { e.aspect = c.dataset.aspect; e.panX = e.panY = 0; }));
+[['zoom', 'zoom'], ['bright', 'bright'], ['contrast', 'contrast']].forEach(([id, key]) => {
+  $(id).oninput = ev => { if (photo) { photo.edit[key] = +ev.target.value; render(); } };
+});
 
-// Drag to reposition
+// Drag the picture to reposition it inside the crop
 let drag = null;
-preview.addEventListener('pointerdown', ev => { if (edit()) { drag = { x: ev.clientX, y: ev.clientY }; preview.setPointerCapture(ev.pointerId); } });
-preview.addEventListener('pointermove', ev => {
-  const e = edit(); if (!drag || !e) return;
-  const g = geometry(photos[current]), k = g.W / preview.getBoundingClientRect().width;
+canvas.addEventListener('pointerdown', ev => { if (photo) { drag = { x: ev.clientX, y: ev.clientY }; canvas.setPointerCapture(ev.pointerId); } });
+canvas.addEventListener('pointermove', ev => {
+  if (!drag || !photo) return;
+  const e = photo.edit, g = geometry(), k = g.W / canvas.getBoundingClientRect().width;
   const clamp = v => Math.max(-1, Math.min(1, v));
   if (g.ex > 1) e.panX = clamp(e.panX - (ev.clientX - drag.x) * k / (g.ex / 2));
   if (g.ey > 1) e.panY = clamp(e.panY - (ev.clientY - drag.y) * k / (g.ey / 2));
   drag = { x: ev.clientX, y: ev.clientY };
   render();
 });
-['pointerup', 'pointercancel'].forEach(t => preview.addEventListener(t, () => { drag = null; }));
+['pointerup', 'pointercancel'].forEach(t => canvas.addEventListener(t, () => { drag = null; }));
 
-// Settings
+// Print settings sheet
+function syncThick() { document.querySelectorAll('#thick .chip').forEach(c => c.setAttribute('aria-pressed', String(c.dataset.thick === settings.thick))); }
+$('optsToggle').onclick = () => { const o = $('opts'); o.hidden = !o.hidden; $('caret').textContent = o.hidden ? '⌃' : '⌄'; };
+$('less').onclick = () => { copies = Math.max(1, copies - 1); $('copies').textContent = copies; drawPreview(); };
+$('more').onclick = () => { copies = Math.min(5, copies + 1); $('copies').textContent = copies; drawPreview(); };
+$('adj').oninput = ev => { adj = +ev.target.value; drawPreview(); };
+$('adjReset').onclick = () => { adj = 0; $('adj').value = 0; drawPreview(); };
+document.querySelectorAll('#thick .chip').forEach(c => c.onclick = () => { settings.thick = c.dataset.thick; store.set('thick', settings.thick); syncThick(); drawPreview(); });
+syncThick();
+
+// Grown-up settings
 $('widthSel').value = String(settings.width); $('feedSel').value = String(settings.feed);
-$('allDevices').checked = settings.allDevices; $('prefix').checked = settings.prefix;
-$('widthSel').onchange = ev => { settings.width = +ev.target.value; store.set('width', settings.width); render(); };
+$('allDevices').checked = settings.allDevices; $('prefix').checked = settings.prefix; $('sendDensity').checked = settings.sendDensity;
+$('widthSel').onchange = ev => { settings.width = +ev.target.value; store.set('width', settings.width); };
 $('feedSel').onchange = ev => { settings.feed = +ev.target.value; store.set('feed', settings.feed); };
 $('allDevices').onchange = ev => { settings.allDevices = ev.target.checked; store.set('allDevices', settings.allDevices); printer.forget(); ui.status(); };
 $('prefix').onchange = ev => { settings.prefix = ev.target.checked; store.set('prefix', settings.prefix); };
+$('sendDensity').onchange = ev => { settings.sendDensity = ev.target.checked; store.set('sendDensity', settings.sendDensity); };
 
 /* ───────────── Connect + print ───────────── */
 const hasBle = !!(navigator.bluetooth && navigator.bluetooth.requestDevice);
@@ -552,7 +598,7 @@ if (!hasBle) {
 
 async function ensureConnected() {
   if (printer.connected) return true;
-  if (!hasBle) { ui.error("This browser can't use Bluetooth — see the note at the top."); return false; }
+  if (!hasBle) { ui.error("This browser can't use Bluetooth. On iPhone or iPad, open this page in the Bluefy browser."); return false; }
   ui.error(''); ui.status('busy');
   try {
     try { await printer.connect(settings.allDevices); }
@@ -574,10 +620,12 @@ async function ensureConnected() {
   }
 }
 
-$('connectBtn').onclick = async () => {
+document.querySelectorAll('.connect').forEach(b => b.onclick = async () => {
   if (printer.connected) { if (confirm('Disconnect the printer?')) { printer.forget(); ui.status(); } return; }
   await ensureConnected();
-};
+});
+
+const jobOpts = () => ({ feed: settings.feed, prefix: settings.prefix, density: settings.sendDensity ? DENSITY[settings.thick] : null });
 
 async function runJob(label, jobs) {
   if (busy) return;
@@ -600,9 +648,8 @@ async function runJob(label, jobs) {
 $('cancelBtn').onclick = () => { cancelled = true; };
 
 $('printBtn').onclick = () => {
-  if (!photos[current]) return;
-  draw();   // make sure the bits match what is on screen
-  const job = buildPrintJob(lastBits.bits, lastBits.W, lastBits.H, { feed: settings.feed, prefix: settings.prefix });
+  if (!photo || !lastBits) return;
+  const job = buildPrintJob(lastBits.bits, lastBits.W, lastBits.H, jobOpts());
   runJob('Printing', Array.from({ length: copies }, () => job));
 };
 
@@ -619,7 +666,7 @@ function testStrip(W) {
 }
 $('testBtn').onclick = () => {
   const t = testStrip(settings.width);
-  runJob('Printing test', [buildPrintJob(t.bits, t.W, t.H, { feed: settings.feed, prefix: settings.prefix })]);
+  runJob('Printing test', [buildPrintJob(t.bits, t.W, t.H, jobOpts())]);
 };
 
 ui.status();
