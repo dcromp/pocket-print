@@ -366,6 +366,20 @@ function dither(gray, w, h, mode, adj) {
   return bits;
 }
 
+/** What the dots look like on paper: at 300 dpi they are too small to see one by one and
+    the ink spreads a little, so blend neighbours into soft greys. Preview only. */
+function soften(bits, w, h) {
+  let a = new Float32Array(w * h), b = new Float32Array(w * h);
+  for (let i = 0; i < a.length; i++) a[i] = bits[i] ? 20 : 255;
+  for (let pass = 0; pass < 2; pass++) {
+    for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++)
+      b[i] = (a[x ? i - 1 : i] + a[i] + a[x + 1 < w ? i + 1 : i]) / 3;
+    for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++)
+      a[i] = (b[y ? i - w : i] + b[i] + b[y + 1 < h ? i + w : i]) / 3;
+  }
+  return a;
+}
+
 function paint(ctx, img, values, isBits) {
   const d = new Uint32Array(img.data.buffer);
   if (isBits) for (let i = 0; i < values.length; i++) d[i] = values[i] ? 0xff1a1a1a : 0xffffffff;
@@ -428,7 +442,7 @@ function drawPreview() {
   const { gray, W, H, mode } = lastGray;
   const bits = dither(gray, W, H, mode, adj);
   if (pvCanvas.width !== W || pvCanvas.height !== H) { pvCanvas.width = W; pvCanvas.height = H; }
-  paint(pvCtx, pvCtx.createImageData(W, H), bits, true);
+  paint(pvCtx, pvCtx.createImageData(W, H), soften(bits, W, H), false);
   lastBits = { bits, W, H };
   $('dimLen').textContent = 'Length ' + (H / 300 * 2.54).toFixed(2) + 'cm';
   $('summary').textContent = '· ' + copies + (copies > 1 ? ' copies' : ' copy') + ', ' + settings.thick[0].toUpperCase() + settings.thick.slice(1);
